@@ -1,0 +1,10 @@
+/* App 版加的樣式 */
+.bar{position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);z-index:7;background:var(--cloth)}
+.strip{top:env(safe-area-inset-top)}
+html{scroll-padding-top:calc(76px + env(safe-area-inset-top))}
+.tabs a,.strip a,.pager a,button,label{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.tip{position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:8;max-width:480px;margin:0 auto;padding:16px;border-radius:12px;background:#fff;color:#14233b;box-shadow:0 0 0 2px #23457f,0 10px 30px rgba(10,25,55,.35)}
+.tip h2{font-size:18px;font-weight:900;line-height:1.4}.tip p,.tip li{font-size:16px;line-height:1.6}.tip ol{list-style:decimal;padding-left:1.4em;margin-top:6px}
+.tip div{display:flex;gap:8px;margin-top:12px}.tip button{flex:1;min-height:44px;border-radius:6px;border:1.5px solid #cfd9e6;background:none;color:#1b4c9a;font-weight:700;font-size:16px}.tip button.main{background:#23457f;border-color:#23457f;color:#fff}
+.poster{display:block;position:relative;max-width:400px;margin:0 auto}.poster img{display:block;width:100%;border-radius:8px}
+@media (min-width:1060px){.bar{display:none}.strip{top:0}}
