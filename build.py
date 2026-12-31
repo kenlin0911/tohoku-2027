@@ -6,7 +6,6 @@ from fontTools import subset
 from fontTools.ttLib import TTFont
 
 R = Path(__file__).parent; S = R / 'src'; O = R / 'docs'; O.mkdir(exist_ok=True)
-FILM = 'https://claude.ai/artifact/9L22n4tuP51k4gFXDNz9pw#map-all'
 h = (S / 'index.html').read_text('utf8')
 
 def sub(old, new, n=1):
@@ -31,11 +30,11 @@ sub('<meta name="viewport" content="width=device-width,initial-scale=1,viewport-
 sub('<style>\n', "<style>\n@font-face{font-family:'Noto Sans TC';src:url(font.woff2) format('woff2');font-weight:100 900;font-display:swap}\n")
 sub('</style>', (S / 'app.css').read_text('utf8') + '</style>')
 sub('<body class="pub">', '<body>\n<div class="bar"></div>')
-h, n = re.subn(r'<p class="sub">([^<]*?)，有配樂，要按一下才會播放。</p><video class="film"[^>]*poster="([^"]+)"[^>]*></video>',
-    rf'<p class="sub">\1，有配樂。動畫檔案很大，沒有放進 App，按圖片連網看。</p><a class="poster" href="{FILM}" target="_blank" rel="noopener"><img src="\2" alt="打開全程路線動畫" loading="lazy"></a>', h); assert n == 1
-poster = re.search(r'class="poster".*?<img src="([^"]+)"', h).group(1)
+m = re.search(r'(<video class="film"[^>]*poster="([^"]+)" src="([^"]+)"></video>)', h); poster, film = m[2], m[3]
+assert (O / film).exists(), f'docs/{film} 不在，先把動畫放進去'
+sub(m[1], m[1] + f'<div class="keep" data-film="{film}" data-mb="{round((O / film).stat().st_size / 1e6)}"></div>')
 sub('<div class="paper"><div class="sec"><h2>預算</h2>', '<div class="paper"><div class="sec"><h2>離線使用</h2><p class="sub" id="offline"></p></div><div class="sec"><h2>預算</h2>')
-sub('\ngo();\n}</script>', '\n' + (S / 'app.js').read_text('utf8') + 'go(); offline();\n}</script>')
+sub('\ngo();\n}</script>', '\n' + (S / 'app.js').read_text('utf8') + 'go(); offline(); filmBox();\n}</script>')
 (O / 'index.html').write_text(h, 'utf8')
 shutil.copy(S / poster, O / poster); shutil.copy(S / 'OFL.txt', O / 'font-license.txt')
 
