@@ -1,7 +1,7 @@
 // 檢查 App：node test.js（畫面存到 shots/）
 const { chromium, devices } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const T = { html: 'text/html; charset=utf-8', js: 'text/javascript', webmanifest: 'application/manifest+json', woff2: 'font/woff2', png: 'image/png', jpg: 'image/jpeg', mp4: 'video/mp4' };
-const D = path.join(__dirname, 'docs'); let swExtra = '', bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'OK  ' : 'FAIL', n, x); };
+const D = path.join(__dirname, 'docs'), FILM = /data-film="([^"]+)"/.exec(fs.readFileSync(path.join(D, 'index.html'), 'utf8'))[1]; let swExtra = '', bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'OK  ' : 'FAIL', n, x); };
 const srv = http.createServer((q, r) => { let p = q.url.split('?')[0]; if (!p.startsWith('/trip/')) { r.writeHead(404); return r.end(); } p = p.slice(6) || 'index.html'; const f = path.join(D, p); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[p.split('.').pop()] || 'text/plain' }); r.end(p === 'sw.js' ? fs.readFileSync(f, 'utf8').replace(/VERSION = '/, m => m + swExtra) : fs.readFileSync(f)); });
 (async () => {
   await new Promise(r => srv.listen(8123, r)); const U = 'http://localhost:8123/trip/', S = path.join(__dirname, 'shots'); fs.mkdirSync(S, { recursive: true });
@@ -20,10 +20,12 @@ const srv = http.createServer((q, r) => { let p = q.url.split('?')[0]; if (!p.st
   await p.locator('.chk input').first().check(); await p.reload(); await p.waitForTimeout(500); ok('離線打勾會保留', await p.locator('.chk input').first().isChecked());
   await new Promise(r => srv.listen(8123, r)); await ctx.setOffline(false); swExtra = 'x'; await p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r.update())); await p.waitForTimeout(1500); ok('改版會提示', /新版本/.test(await p.locator('.tip h2').innerText().catch(() => '')));
   await p.click('.tip .main'); await p.waitForTimeout(800); ok('更新後打勾還在', await p.locator('.chk input').first().isChecked()); ok('只留一份快取', await p.evaluate(async () => (await caches.keys()).filter(k => k.startsWith('tohoku-')).length) === 1);
+  // 換版：手機裡存的舊動畫會清掉
+  await p.evaluate(async () => (await caches.open('film')).put(new URL('film-v0.mp4', location.href).href, new Response('x')));
   // 動畫：存到手機後離線也能一段一段讀
-  await p.evaluate(() => location.hash = 'map-all'); await p.waitForTimeout(500); await p.locator('.keep button').click(); await p.locator('.keep button', { hasText: '刪除' }).waitFor({ timeout: 30000 }); ok('動畫存到手機', true);
+  await p.evaluate(() => location.hash = 'map-all'); await p.waitForTimeout(500); await p.locator('.keep button').click(); await p.locator('.keep button', { hasText: '刪除' }).waitFor({ timeout: 30000 }); ok('動畫存到手機', true); ok('舊動畫清掉了', await p.evaluate(async () => (await (await caches.open('film')).keys()).map(k => k.url.split('/').pop()).join()) === FILM);
   await ctx.setOffline(true); await p.reload(); await p.waitForTimeout(800);
-  const size = fs.statSync(D + '/film-v3.mp4').size, rg = await p.evaluate(async () => { const o = []; for (const r of ['bytes=0-1', 'bytes=1000-', 'bytes=-500', 'bytes=99999999999-']) { const x = await fetch('film-v3.mp4', { headers: { range: r } }); o.push([x.status, x.headers.get('content-range'), (await x.arrayBuffer()).byteLength]); } return o; });
+  const size = fs.statSync(path.join(D, FILM)).size, rg = await p.evaluate(async film => { const o = []; for (const r of ['bytes=0-1', 'bytes=1000-', 'bytes=-500', 'bytes=99999999999-']) { const x = await fetch(film, { headers: { range: r } }); o.push([x.status, x.headers.get('content-range'), (await x.arrayBuffer()).byteLength]); } return o; }, FILM);
   ok('離線分段讀取', JSON.stringify(rg) === JSON.stringify([[206, `bytes 0-1/${size}`, 2], [206, `bytes 1000-${size - 1}/${size}`, size - 1000], [206, `bytes ${size - 500}-${size - 1}/${size}`, 500], [416, `bytes */${size}`, 0]]), JSON.stringify(rg));
   await p.locator('.film').scrollIntoViewIfNeeded(); await p.screenshot({ path: S + '/7-film.png' });
   await p.locator('.keep button').click(); await p.waitForTimeout(300); ok('可以從手機刪除', /存到手機/.test(await p.locator('.keep button').innerText())); await ctx.setOffline(false);

@@ -32,6 +32,7 @@ addEventListener('hashchange', offline);
 async function filmBox(say) {
   const e = $('.keep'); if (!e || !('caches' in window)) return;
   const u = new URL(e.dataset.film, location.href).href, c = await caches.open('film'), has = !!await c.match(u);
+  for (const k of await c.keys()) if (k.url !== u) await c.delete(k);   // 換版後，舊動畫不留在手機裡佔空間
   e.innerHTML = `<p class="sub" role="status">${say || (has ? '動畫已經存在手機裡，沒有網路也能播。' : '現在要連網才能播。先存到手機，離線也能看。')}</p><div class="lk"><button type="button"${has ? '' : ' class="main"'}>${has ? '從手機刪除動畫' : `存到手機（${e.dataset.mb} MB）`}</button></div>`;
   $('button', e).onclick = async () => {
     if (has) { await c.delete(u); return filmBox(); }
